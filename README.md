@@ -10,7 +10,12 @@ A single-page quiz for learning the flags of every country, one continent at a t
 - **Type In** — type the country name (forgiving spelling, common short names accepted).
 
 Multiple Choice and Learn support both **Flag → Name** and **Name → Flag** directions.
-Filter by continent (Africa, Asia, Europe, N. America, S. America, Oceania); progress is saved in your browser.
+
+Filter by **continent** (Africa, Asia, Europe, N. America, S. America, Oceania) and by
+**difficulty** (Easy / Medium / Hard). Each country has a baseline 1–5 hardness rating that
+factors in how widely recognized it is and how easily its flag is confused with look-alikes
+(Chad/Romania, the Arab tricolors, Nordic crosses, Central American blue-white-blue, etc.).
+Continent and difficulty filters combine, and progress is saved in your browser.
 
 ## Files
 - `index.html` — the app (this is what gets served).

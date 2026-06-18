@@ -151,6 +151,7 @@ body {
   <div class="wf-modes" id="modes"></div>
   <div class="wf-toolbar" id="toolbar"></div>
   <div class="wf-chips" id="chips"></div>
+  <div class="wf-chips" id="levelChips"></div>
   <div class="wf-stage" id="stage"></div>
 </div>
 
@@ -168,18 +169,27 @@ const MASTER_STREAK = 3;
 const KEY = "world-flags-stats-v1";
 const PREF = "world-flags-pref-v1";
 
+// difficulty tiers: 1-2 = easy, 3 = medium, 4-5 = hard
+const LEVELS = [
+  { id:"easy",   label:"Easy",   color:"#5E8C6A", test:d=>d<=2 },
+  { id:"medium", label:"Medium", color:"#D2A24B", test:d=>d===3 },
+  { id:"hard",   label:"Hard",   color:"#CB5A48", test:d=>d>=4 }
+];
+function tierOf(d){ return d<=2 ? "easy" : (d===3 ? "medium" : "hard"); }
+
 function shuffle(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; }
 
 // ---- persistent state ----
 let stats = {};
 try { stats = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) { stats = {}; }
-let pref = { mode:"learn", dir:"flag", regions:[] };
+let pref = { mode:"learn", dir:"flag", regions:[], levels:[] };
 try { Object.assign(pref, JSON.parse(localStorage.getItem(PREF)) || {}); } catch(e) {}
 
 const S = {
   mode: pref.mode || "learn",      // learn | choice | type
   dir: pref.dir || "flag",         // flag (flag->name) | name (name->flag)
   regions: Array.isArray(pref.regions) ? pref.regions : [],
+  levels: Array.isArray(pref.levels) ? pref.levels : [],   // [] = all difficulties
   target: null, options: [], feedback: null, revealed:false,
   session: { correct:0, total:0 }
 };
@@ -190,11 +200,13 @@ const MODES = [
   { id:"type",   label:"Type In" }
 ];
 
-function savePref(){ try { localStorage.setItem(PREF, JSON.stringify({ mode:S.mode, dir:S.dir, regions:S.regions })); } catch(e){} }
+function savePref(){ try { localStorage.setItem(PREF, JSON.stringify({ mode:S.mode, dir:S.dir, regions:S.regions, levels:S.levels })); } catch(e){} }
 function saveStats(){ try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch(e){} }
 
-function inScope(c){ return S.regions.length===0 || S.regions.includes(c.r); }
-function pool(){ return S.regions.length===0 ? countries : countries.filter(inScope); }
+function passRegion(c){ return S.regions.length===0 || S.regions.includes(c.r); }
+function passLevel(c){ return S.levels.length===0 || S.levels.includes(tierOf(c.d)); }
+function inScope(c){ return passRegion(c) && passLevel(c); }
+function pool(){ return countries.filter(inScope); }
 function isMastered(code){ const s=stats[code]; return s && (s.streak||0)>=MASTER_STREAK; }
 function masteredCount(list){ return list.filter(c=>isMastered(c.c)).length; }
 
@@ -318,11 +330,40 @@ function renderChips(){
     };
     chipsEl.appendChild(b);
   };
-  const all = countries;
+  const all = countries.filter(passLevel);
   mk("All","All flags",null,masteredCount(all)+"/"+all.length);
   REGIONS.forEach(r=>{
-    const list=countries.filter(c=>c.r===r);
+    const list=countries.filter(c=>c.r===r && passLevel(c));
     mk(r,SHORT[r],REGION_COLORS[r],masteredCount(list)+"/"+list.length);
+  });
+}
+
+const levelChipsEl = document.getElementById("levelChips");
+function renderLevelChips(){
+  levelChipsEl.innerHTML="";
+  const hasSel = S.levels.length>0;
+  const mk=(id,label,dot,count)=>{
+    const b=document.createElement("button");
+    const isAll = id==="all";
+    const on = isAll ? !hasSel : S.levels.includes(id);
+    b.className="wf-chip"+(on?" on":"");
+    const dotHtml = dot ? '<span class="dot" style="background:'+dot+'"></span>' : '';
+    const add = (!isAll && hasSel && !on) ? '<span class="add">+</span>' : '';
+    const rm  = (!isAll && on) ? '<span class="rm">&#10005;</span>' : '';
+    b.innerHTML = dotHtml + '<span>'+label+'</span>' + (count?'<span class="ct">'+count+'</span>':'') + add + rm;
+    b.onclick=()=>{
+      if(isAll){ S.levels=[]; }
+      else if(S.levels.includes(id)){ S.levels=S.levels.filter(x=>x!==id); }
+      else { S.levels=[...S.levels, id]; }
+      savePref(); newQuestion(); renderAll();
+    };
+    levelChipsEl.appendChild(b);
+  };
+  const all = countries.filter(passRegion);
+  mk("all","All levels",null,masteredCount(all)+"/"+all.length);
+  LEVELS.forEach(lv=>{
+    const list=countries.filter(c=>tierOf(c.d)===lv.id && passRegion(c));
+    mk(lv.id, lv.label, lv.color, masteredCount(list)+"/"+list.length);
   });
 }
 
@@ -352,7 +393,7 @@ function flagImg(code, cls){
 
 // ---------- the three modes ----------
 function renderStage(){
-  if(!S.target){ stageEl.innerHTML='<div class="wf-card">No flags in scope.</div>'; return; }
+  if(!S.target){ stageEl.innerHTML='<div class="wf-card">No flags match this filter &mdash; loosen the continent or difficulty selection above.</div>'; return; }
   if(S.mode==="learn") return renderLearn();
   if(S.mode==="type")  return renderType();
   return renderChoice();
@@ -502,7 +543,7 @@ function newQuestion(){
 }
 
 function renderAll(){
-  renderModes(); renderToolbar(); renderChips(); renderProgress(); renderStage();
+  renderModes(); renderToolbar(); renderChips(); renderLevelChips(); renderProgress(); renderStage();
 }
 
 newQuestion();
