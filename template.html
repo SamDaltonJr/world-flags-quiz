@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Flags Trainer</title>
+<meta name="description" content="Learn the flags of every country, one continent at a time. Multiple choice, type-in, and flashcard modes.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body {
+  font-family:'Hanken Grotesk',sans-serif;
+  background:
+    radial-gradient(120% 80% at 80% -10%, #16243a 0%, transparent 55%),
+    radial-gradient(120% 90% at -10% 110%, #1d2622 0%, transparent 55%),
+    #0E1014;
+  color:#E7ECF2; min-height:100%; padding:26px 18px;
+  -webkit-tap-highlight-color:transparent;
+}
+.wf {
+  --line:#28303c; --muted:#94a0b0; --faint:#5f6b7a; --accent:#5BA6D8;
+  width:100%; max-width:1120px; min-width:0; margin:0 auto; background:rgba(22,27,34,.55); backdrop-filter:blur(2px);
+  border:1px solid #232a34; border-radius:18px; padding:26px;
+}
+.wf-head { display:flex; justify-content:space-between; align-items:flex-end; gap:18px; flex-wrap:wrap; }
+.wf-title { display:flex; align-items:baseline; gap:14px; animation:rise .6s cubic-bezier(.2,.7,.2,1) both; }
+.wf-num { font-family:'Fraunces',serif; font-weight:900; font-size:58px; line-height:.82;
+  background:linear-gradient(160deg,#7FC4F0,#3E84C9); -webkit-background-clip:text; background-clip:text; color:transparent; letter-spacing:-2px; }
+.wf-sub h1 { font-family:'Fraunces',serif; font-weight:600; font-size:22px; letter-spacing:-.3px; }
+.wf-sub p { color:var(--muted); font-size:12.5px; margin-top:2px; }
+.wf-prog { text-align:right; animation:rise .6s .08s cubic-bezier(.2,.7,.2,1) both; }
+.wf-prog .pn { font-family:'DM Mono',monospace; font-size:13px; color:var(--muted); }
+.wf-prog .pn b { color:#E7ECF2; }
+.wf-bar { width:180px; height:6px; border-radius:6px; background:#222932; margin-top:6px; overflow:hidden; border:1px solid #2c343f; }
+.wf-bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#5E8C6A,#7FB890); border-radius:6px; transition:width .5s; }
+.wf-modes { display:flex; gap:6px; margin:20px 0 12px; background:#161b22; padding:5px; border-radius:11px; border:1px solid #232a34; width:fit-content; max-width:100%; flex-wrap:wrap; }
+.wf-mode { display:flex; align-items:center; gap:7px; border:0; background:transparent; color:var(--muted); font-family:inherit; font-size:13px; font-weight:600; padding:9px 15px; border-radius:8px; cursor:pointer; transition:.18s; }
+.wf-mode:hover { color:#E7ECF2; }
+.wf-mode.on { background:#1d2530; color:var(--accent); box-shadow:0 1px 0 #2c3543 inset, 0 6px 14px -10px #000; }
+.wf-toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+.wf-dir { display:flex; gap:4px; background:#161b22; padding:4px; border-radius:9px; border:1px solid #232a34; }
+.wf-dir button { border:0; background:transparent; color:var(--muted); font-family:inherit; font-size:12px; font-weight:600; padding:6px 12px; border-radius:6px; cursor:pointer; transition:.15s; }
+.wf-dir button.on { background:#1d2530; color:var(--accent); }
+.wf-dir button:hover:not(.on) { color:#E7ECF2; }
+.wf-chips { display:flex; gap:7px; overflow-x:auto; padding-bottom:7px; margin-bottom:14px; }
+.wf-chip { flex:0 0 auto; border:1px solid var(--line); background:#161b22; color:var(--muted); font-family:inherit; font-size:12px; font-weight:600; padding:7px 12px; border-radius:20px; cursor:pointer; transition:.15s; white-space:nowrap; display:flex; align-items:center; gap:7px; }
+.wf-chip:hover { border-color:#3a4453; color:#E7ECF2; }
+.wf-chip.on { background:var(--accent); border-color:var(--accent); color:#0a131c; }
+.wf-chip .dot { width:8px; height:8px; border-radius:50%; }
+.wf-chip .ct { font-family:'DM Mono',monospace; font-size:10.5px; opacity:.8; }
+.wf-chip .add, .wf-chip .rm { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:50%; font-size:12px; font-weight:800; line-height:1; flex:0 0 auto; margin-left:-2px; }
+.wf-chip .add { background:var(--accent); color:#0a131c; }
+.wf-chip.on .rm { background:rgba(10,19,28,.22); color:#0a131c; font-size:10px; }
+.wf-stage { display:flex; gap:18px; align-items:stretch; min-width:0; }
+.wf-left { flex:1 1 52%; min-width:0; display:flex; flex-direction:column; gap:12px; }
+.wf-flagwrap { background:#161b22; border:1px solid #232a34; border-radius:13px; padding:22px; display:flex; align-items:center; justify-content:center; min-height:280px; }
+.wf-flag { width:100%; max-width:420px; aspect-ratio:3/2; object-fit:contain; border-radius:8px; box-shadow:0 12px 34px -14px rgba(0,0,0,.8); background:#0c0f14; }
+.wf-flag.shadowless { box-shadow:none; }
+.wf-caption { text-align:center; font-family:'Fraunces',serif; font-size:28px; font-weight:600; letter-spacing:-.4px; min-height:1.2em; }
+.wf-caption small { display:block; font-family:'DM Mono',monospace; font-size:11px; font-weight:400; color:var(--faint); letter-spacing:1px; text-transform:uppercase; margin-top:5px; }
+.wf-flaggrid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+.wf-flaggrid button { border:1px solid var(--line); background:#161b22; border-radius:10px; padding:8px; cursor:pointer; transition:.14s; display:flex; align-items:center; justify-content:center; }
+.wf-flaggrid button:hover:not(:disabled) { border-color:var(--accent); transform:translateY(-2px); }
+.wf-flaggrid button:disabled { cursor:default; }
+.wf-flaggrid img { width:100%; aspect-ratio:3/2; object-fit:contain; border-radius:5px; background:#0c0f14; }
+.wf-flaggrid button.correct { border-color:#74B894; box-shadow:0 0 0 2px #74B894 inset; }
+.wf-flaggrid button.wrong { border-color:#CB5A48; box-shadow:0 0 0 2px #CB5A48 inset; }
+.wf-panel { flex:1 1 48%; min-width:250px; display:flex; flex-direction:column; gap:12px; }
+.wf-card { background:#171c24; border:1px solid #2a3140; border-radius:13px; padding:16px; }
+.wf-eyebrow { font-family:'DM Mono',monospace; font-size:10.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--faint); }
+.wf-prompt { font-family:'Fraunces',serif; font-size:28px; font-weight:600; letter-spacing:-.5px; margin-top:6px; line-height:1.05; }
+.wf-prompt small { font-family:'Hanken Grotesk'; font-size:13px; font-weight:500; color:var(--muted); display:block; margin-top:8px; letter-spacing:0; }
+.wf-opts { display:grid; gap:8px; margin-top:12px; }
+.wf-opt { text-align:left; border:1px solid var(--line); background:#161b22; color:#E7ECF2; font-family:inherit; font-size:14.5px; font-weight:600; padding:12px 14px; border-radius:10px; cursor:pointer; transition:.14s; display:flex; justify-content:space-between; align-items:center; }
+.wf-opt:hover:not(:disabled) { border-color:var(--accent); transform:translateX(2px); }
+.wf-opt:disabled { cursor:default; }
+.wf-opt.correct { background:#1f3329; border-color:#74B894; color:#bfe6cf; }
+.wf-opt.wrong { background:#33201e; border-color:#CB5A48; color:#f0b6ab; }
+.wf-fb { font-size:14px; font-weight:600; padding:11px 14px; border-radius:10px; margin-top:14px; }
+.wf-fb.correct { background:#1c2e25; color:#9ad6b3; border:1px solid #2f5240; }
+.wf-fb.wrong { background:#2e1d1b; color:#eaa99d; border:1px solid #532f29; }
+.wf-recall { display:flex; gap:8px; margin-top:12px; }
+.wf-input { flex:1 1 auto; min-width:0; border:1px solid var(--line); background:#161b22; color:#E7ECF2; font-family:inherit; font-size:16px; font-weight:600; padding:12px 14px; border-radius:10px; outline:none; transition:.14s; }
+.wf-input::placeholder { color:var(--faint); font-weight:500; }
+.wf-input:focus { border-color:var(--accent); }
+.wf-input:disabled { opacity:.75; }
+.wf-submit { flex:0 0 auto; border:1px solid var(--accent); background:var(--accent); color:#0a131c; font-family:inherit; font-size:14px; font-weight:700; padding:0 18px; border-radius:10px; cursor:pointer; transition:.14s; }
+.wf-submit:hover:not(:disabled) { filter:brightness(1.08); }
+.wf-submit:disabled { opacity:.5; cursor:default; }
+.wf-stats { display:flex; gap:10px; }
+.wf-stat { flex:1; background:#161b22; border:1px solid #232a34; border-radius:11px; padding:11px 12px; }
+.wf-stat .v { font-family:'Fraunces',serif; font-size:24px; font-weight:600; }
+.wf-stat .v small { color:var(--faint); font-size:16px; }
+.wf-stat .l { font-size:11px; color:var(--muted); margin-top:1px; }
+.wf-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.wf-btn { display:inline-flex; align-items:center; gap:7px; background:#161b22; border:1px solid var(--line); color:#E7ECF2; font-family:inherit; font-size:13px; font-weight:700; padding:10px 15px; border-radius:9px; cursor:pointer; transition:.15s; }
+.wf-btn:hover { border-color:var(--accent); }
+.wf-btn.primary { background:var(--accent); border-color:var(--accent); color:#0a131c; }
+.wf-btn.primary:hover { filter:brightness(1.08); }
+.wf-btn.know { border-color:#3a6b4e; color:#9ad6b3; }
+.wf-btn.know:hover { background:#1c2e25; }
+.wf-btn.learn { border-color:#7a5a33; color:#e0b27e; }
+.wf-btn.learn:hover { background:#2c2316; }
+.wf-legend { display:flex; gap:14px; flex-wrap:wrap; }
+.wf-legend span { display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--muted); font-family:'DM Mono',monospace; }
+.wf-legend i { width:11px; height:11px; border-radius:3px; display:inline-block; }
+.wf-explain { color:var(--muted); font-size:13.5px; line-height:1.55; margin-top:6px; }
+.wf-explain b { color:#E7ECF2; font-weight:600; }
+.wf-reset { margin-top:auto; align-self:flex-start; display:flex; align-items:center; gap:7px; background:transparent; border:1px solid var(--line); color:var(--muted); font-family:inherit; font-size:12px; font-weight:600; padding:8px 13px; border-radius:9px; cursor:pointer; transition:.15s; }
+.wf-reset:hover { color:#E7ECF2; border-color:#4a5565; }
+@keyframes rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+.wf-chips { -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.wf-chips::-webkit-scrollbar { display:none; }
+@media (hover:none) {
+  .wf-opt:hover:not(:disabled) { transform:none; border-color:var(--line); }
+  .wf-chip:hover { border-color:var(--line); color:var(--muted); }
+  .wf-mode:hover { color:var(--muted); }
+  .wf-flaggrid button:hover:not(:disabled) { transform:none; border-color:var(--line); }
+}
+@media (max-width:760px) {
+  body { padding:12px 10px; }
+  .wf { padding:16px 14px; border-radius:14px; }
+  .wf-num { font-size:44px; }
+  .wf-sub h1 { font-size:19px; }
+  .wf-prog { width:100%; text-align:left; }
+  .wf-bar { width:100%; }
+  .wf-stage { flex-direction:column; }
+  .wf-prompt { font-size:24px; }
+  .wf-flagwrap { min-height:200px; padding:16px; }
+}
+</style>
+</head>
+<body>
+<div class="wf" id="app">
+  <div class="wf-head">
+    <div class="wf-title">
+      <div class="wf-num" id="numTotal">0</div>
+      <div class="wf-sub">
+        <h1>World Flags Trainer</h1>
+        <p>Learn the flags of every country &mdash; one continent at a time.</p>
+      </div>
+    </div>
+    <div class="wf-prog">
+      <div class="pn" id="progNum"><b>0</b> / 0 mastered</div>
+      <div class="wf-bar"><i id="progBar"></i></div>
+    </div>
+  </div>
+
+  <div class="wf-modes" id="modes"></div>
+  <div class="wf-toolbar" id="toolbar"></div>
+  <div class="wf-chips" id="chips"></div>
+  <div class="wf-stage" id="stage"></div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/;
+const REGIONS = /*__ORDER__*/;
+const SHORT = /*__SHORT__*/;
+const REGION_COLORS = /*__COLORS__*/;
+
+const countries = DATA;
+const byCode = {}; countries.forEach(c => byCode[c.c] = c);
+const FLAG = (code, w) => "https://flagcdn.com/" + (w||"w320") + "/" + code + ".png";
+
+const MASTER_STREAK = 3;
+const KEY = "world-flags-stats-v1";
+const PREF = "world-flags-pref-v1";
+
+function shuffle(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; }
+
+// ---- persistent state ----
+let stats = {};
+try { stats = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) { stats = {}; }
+let pref = { mode:"learn", dir:"flag", regions:[] };
+try { Object.assign(pref, JSON.parse(localStorage.getItem(PREF)) || {}); } catch(e) {}
+
+const S = {
+  mode: pref.mode || "learn",      // learn | choice | type
+  dir: pref.dir || "flag",         // flag (flag->name) | name (name->flag)
+  regions: Array.isArray(pref.regions) ? pref.regions : [],
+  target: null, options: [], feedback: null, revealed:false,
+  session: { correct:0, total:0 }
+};
+
+const MODES = [
+  { id:"learn",  label:"Learn" },
+  { id:"choice", label:"Multiple Choice" },
+  { id:"type",   label:"Type In" }
+];
+
+function savePref(){ try { localStorage.setItem(PREF, JSON.stringify({ mode:S.mode, dir:S.dir, regions:S.regions })); } catch(e){} }
+function saveStats(){ try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch(e){} }
+
+function inScope(c){ return S.regions.length===0 || S.regions.includes(c.r); }
+function pool(){ return S.regions.length===0 ? countries : countries.filter(inScope); }
+function isMastered(code){ const s=stats[code]; return s && (s.streak||0)>=MASTER_STREAK; }
+function masteredCount(list){ return list.filter(c=>isMastered(c.c)).length; }
+
+function record(code, correct){
+  const s = stats[code] || { c:0, w:0, streak:0 };
+  if(correct){ s.c++; s.streak=(s.streak||0)+1; } else { s.w++; s.streak=0; }
+  stats[code] = s; saveStats();
+}
+
+// weighted pick: unseen & weak flags come up more, mastered rarely
+function pickTarget(p, excludeCode){
+  const cand = p.length>1 ? p.filter(c=>c.c!==excludeCode) : p;
+  const w = c => { const s=stats[c.c]; if(!s || s.c+s.w===0) return 6; if((s.streak||0)>=MASTER_STREAK) return 0.4; return 3+(s.w||0); };
+  const total = cand.reduce((a,c)=>a+w(c),0);
+  let r = Math.random()*total;
+  for(const c of cand){ r -= w(c); if(r<=0) return c; }
+  return cand[cand.length-1];
+}
+
+function makeOptions(t){
+  const p = pool();
+  const sameRegion = p.filter(c=>c.r===t.r && c.c!==t.c);
+  let distract = shuffle(sameRegion.length>=3 ? sameRegion : countries.filter(c=>c.c!==t.c)).slice(0,3);
+  return shuffle([t, ...distract]);
+}
+
+// ---------- normalization for type-in matching ----------
+function norm(s){
+  return s.toLowerCase()
+    .normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .replace(/&/g," and ")
+    .replace(/[.'`-]/g," ")
+    .replace(/\b(the|of|and|republic|democratic|people'?s|kingdom|state|states|saint)\b/g," ")
+    .replace(/\s+/g," ").trim();
+}
+// hand aliases for common alternate names
+const ALIASES = {
+  "us":["usa","united states of america","america"],
+  "gb":["uk","britain","great britain","england"],
+  "cd":["congo kinshasa","democratic republic of the congo","drc","zaire"],
+  "cg":["congo brazzaville","congo"],
+  "cz":["czech republic"],
+  "ci":["cote d ivoire","cote divoire"],
+  "kp":["north korea","dprk"],
+  "kr":["south korea"],
+  "ae":["uae","emirates"],
+  "va":["vatican","holy see"],
+  "sz":["swaziland"],
+  "mm":["burma"],
+  "tl":["east timor"],
+  "mk":["macedonia"],
+  "cv":["cape verde"],
+  "tr":["turkiye"],
+  "nl":["holland"],
+  "st":["sao tome"]
+};
+function matchesName(input, c){
+  const ni = norm(input); if(!ni) return false;
+  if(norm(c.n)===ni) return true;
+  const al = ALIASES[c.c]||[];
+  return al.some(a=>norm(a)===ni);
+}
+
+// ---------- rendering ----------
+const numTotal = document.getElementById("numTotal");
+const progNum  = document.getElementById("progNum");
+const progBar  = document.getElementById("progBar");
+const modesEl  = document.getElementById("modes");
+const toolbarEl= document.getElementById("toolbar");
+const chipsEl  = document.getElementById("chips");
+const stageEl  = document.getElementById("stage");
+
+function renderModes(){
+  modesEl.innerHTML = "";
+  MODES.forEach(m=>{
+    const b=document.createElement("button");
+    b.className="wf-mode"+(m.id===S.mode?" on":"");
+    b.textContent=m.label; b.dataset.mode=m.id;
+    b.onclick=()=>{ if(S.mode===m.id) return; S.mode=m.id; S.feedback=null; S.revealed=false; savePref(); newQuestion(); renderAll(); };
+    modesEl.appendChild(b);
+  });
+}
+
+function renderToolbar(){
+  toolbarEl.innerHTML = "";
+  if(S.mode==="type"){
+    const note=document.createElement("span");
+    note.className="wf-eyebrow"; note.style.padding="6px 2px";
+    note.textContent="SEE THE FLAG → TYPE THE COUNTRY";
+    toolbarEl.appendChild(note);
+    return;
+  }
+  const wrap=document.createElement("div"); wrap.className="wf-dir";
+  const dirs=[{id:"flag",label:"Flag → Name"},{id:"name",label:"Name → Flag"}];
+  dirs.forEach(d=>{
+    const b=document.createElement("button");
+    b.className=d.id===S.dir?"on":""; b.textContent=d.label;
+    b.onclick=()=>{ if(S.dir===d.id) return; S.dir=d.id; S.feedback=null; S.revealed=false; savePref(); newQuestion(); renderAll(); };
+    wrap.appendChild(b);
+  });
+  toolbarEl.appendChild(wrap);
+}
+
+function renderChips(){
+  chipsEl.innerHTML="";
+  const hasSel = S.regions.length>0;
+  const mk=(reg,label,dot,count)=>{
+    const b=document.createElement("button");
+    const isAll = reg==="All";
+    const on = isAll ? !hasSel : S.regions.includes(reg);
+    b.className="wf-chip"+(on?" on":"");
+    const dotHtml = dot ? '<span class="dot" style="background:'+dot+'"></span>' : '';
+    const add = (!isAll && hasSel && !on) ? '<span class="add">+</span>' : '';
+    const rm  = (!isAll && on) ? '<span class="rm">&#10005;</span>' : '';
+    b.innerHTML = dotHtml + '<span>'+label+'</span>' + (count?'<span class="ct">'+count+'</span>':'') + add + rm;
+    b.onclick=()=>{
+      if(isAll){ S.regions=[]; }
+      else if(S.regions.includes(reg)){ S.regions=S.regions.filter(r=>r!==reg); }
+      else { S.regions=[...S.regions, reg]; }
+      savePref(); newQuestion(); renderAll();
+    };
+    chipsEl.appendChild(b);
+  };
+  const all = countries;
+  mk("All","All flags",null,masteredCount(all)+"/"+all.length);
+  REGIONS.forEach(r=>{
+    const list=countries.filter(c=>c.r===r);
+    mk(r,SHORT[r],REGION_COLORS[r],masteredCount(list)+"/"+list.length);
+  });
+}
+
+function renderProgress(){
+  const list=pool();
+  const m=masteredCount(list);
+  numTotal.textContent = list.length;
+  progNum.innerHTML = "<b>"+m+"</b> / "+list.length+" mastered";
+  progBar.style.width = (list.length? m/list.length*100 : 0)+"%";
+}
+
+function statsCard(){
+  const acc = S.session.total ? Math.round(S.session.correct/S.session.total*100) : null;
+  return '<div class="wf-stats"><div class="wf-stat"><div class="v">'+S.session.correct+'<small>/'+S.session.total+'</small></div><div class="l">this session</div></div>'
+    +'<div class="wf-stat"><div class="v">'+(acc===null?"&mdash;":acc+"%")+'</div><div class="l">accuracy</div></div></div>';
+}
+function legendCard(){
+  return '<div class="wf-card" style="padding:13px 16px"><div class="wf-legend">'
+    +'<span><i style="background:#222932;border:1px solid #3a4453"></i> unseen</span>'
+    +'<span><i style="background:#9A6A38"></i> learning</span>'
+    +'<span><i style="background:#5E8C6A"></i> mastered (3+ streak)</span></div></div>';
+}
+
+function flagImg(code, cls){
+  return '<img class="wf-flag'+(cls?(' '+cls):'')+'" src="'+FLAG(code)+'" srcset="'+FLAG(code,"w640")+' 2x" alt="flag" loading="eager">';
+}
+
+// ---------- the three modes ----------
+function renderStage(){
+  if(!S.target){ stageEl.innerHTML='<div class="wf-card">No flags in scope.</div>'; return; }
+  if(S.mode==="learn") return renderLearn();
+  if(S.mode==="type")  return renderType();
+  return renderChoice();
+}
+
+function renderLearn(){
+  const t=S.target;
+  const left =
+    '<div class="wf-flagwrap">'+flagImg(t.c)+'</div>'+
+    '<div class="wf-caption">'+(S.revealed?t.n:'<span style="color:var(--faint)">Tap reveal to see the country</span>')+
+      (S.revealed?'<small>'+t.r+'</small>':'')+'</div>';
+  let actions;
+  if(!S.revealed){
+    actions='<button class="wf-btn primary" id="revealBtn">Reveal country</button>';
+  } else {
+    actions='<button class="wf-btn know" id="knowBtn">✓ I knew it</button>'+
+            '<button class="wf-btn learn" id="learnBtn">Still learning</button>'+
+            '<button class="wf-btn" id="nextBtn">Skip →</button>';
+  }
+  const panel=
+    '<div class="wf-card"><div class="wf-eyebrow">Flashcard</div>'+
+      '<div class="wf-prompt">Do you know this flag?<small>Reveal the answer, then mark whether you knew it. Knowing it 3 times in a row masters the flag.</small></div>'+
+      '<div class="wf-actions" style="margin-top:14px">'+actions+'</div>'+
+    '</div>'+
+    statsCard()+ legendCard()+
+    '<button class="wf-reset" id="resetBtn">Reset all progress</button>';
+
+  stageEl.innerHTML='<div class="wf-left">'+left+'</div><div class="wf-panel">'+panel+'</div>';
+  const rb=document.getElementById("revealBtn"); if(rb) rb.onclick=()=>{ S.revealed=true; renderStage(); };
+  const kb=document.getElementById("knowBtn"); if(kb) kb.onclick=()=>learnAnswer(true);
+  const lb=document.getElementById("learnBtn"); if(lb) lb.onclick=()=>learnAnswer(false);
+  const nb=document.getElementById("nextBtn"); if(nb) nb.onclick=()=>{ newQuestion(); renderStage(); renderProgress(); renderChips(); };
+  wireReset();
+}
+function learnAnswer(known){
+  record(S.target.c, known);
+  S.session.total++; if(known) S.session.correct++;
+  newQuestion(); renderStage(); renderProgress(); renderChips();
+}
+
+function renderChoice(){
+  const t=S.target;
+  if(S.dir==="flag"){
+    // show flag, choose name
+    const left='<div class="wf-flagwrap">'+flagImg(t.c)+'</div>';
+    let opts='';
+    S.options.forEach(o=>{
+      let cls=''; if(S.feedback){ if(o.c===t.c) cls=' correct'; else if(S.feedback.picked===o.c) cls=' wrong'; }
+      opts+='<button class="wf-opt'+cls+'" data-code="'+o.c+'"'+(S.feedback?' disabled':'')+'>'+o.n+'</button>';
+    });
+    const panel=
+      '<div class="wf-card"><div class="wf-eyebrow">'+t.r+'</div>'+
+        '<div class="wf-prompt">Which country?</div>'+
+        '<div class="wf-opts">'+opts+'</div>'+ feedbackHtml(t)+'</div>'+
+      statsCard()+ nextBtnHtml()+
+      '<button class="wf-reset" id="resetBtn">Reset all progress</button>';
+    stageEl.innerHTML='<div class="wf-left">'+left+'</div><div class="wf-panel">'+panel+'</div>';
+    stageEl.querySelectorAll(".wf-opt").forEach(b=> b.onclick=()=>onPick(b.dataset.code));
+  } else {
+    // show name, choose flag
+    const left=
+      '<div class="wf-card" style="text-align:center"><div class="wf-eyebrow">'+t.r+'</div>'+
+        '<div class="wf-prompt" style="font-size:34px;margin-top:10px">'+t.n+'</div>'+
+        '<div class="wf-explain" style="text-align:center">Pick the matching flag below.</div></div>';
+    let grid='';
+    S.options.forEach(o=>{
+      let cls=''; if(S.feedback){ if(o.c===t.c) cls=' correct'; else if(S.feedback.picked===o.c) cls=' wrong'; }
+      grid+='<button class="'+cls.trim()+'" data-code="'+o.c+'"'+(S.feedback?' disabled':'')+'><img src="'+FLAG(o.c)+'" alt="flag option"></button>';
+    });
+    const panel=
+      '<div class="wf-card"><div class="wf-eyebrow">Choose the flag</div>'+
+        '<div class="wf-flaggrid">'+grid+'</div>'+ feedbackHtml(t)+'</div>'+
+      statsCard()+ nextBtnHtml()+
+      '<button class="wf-reset" id="resetBtn">Reset all progress</button>';
+    stageEl.innerHTML='<div class="wf-left">'+left+'</div><div class="wf-panel">'+panel+'</div>';
+    stageEl.querySelectorAll(".wf-flaggrid button").forEach(b=> b.onclick=()=>onPick(b.dataset.code));
+  }
+  wireNext(); wireReset();
+}
+function onPick(code){
+  if(S.feedback) return;
+  const correct = code===S.target.c;
+  record(S.target.c, correct);
+  S.session.total++; if(correct) S.session.correct++;
+  S.feedback={ picked:code, correct };
+  renderStage(); renderProgress(); renderChips();
+}
+
+function renderType(){
+  const t=S.target;
+  const left='<div class="wf-flagwrap">'+flagImg(t.c)+'</div>';
+  const disabled = S.feedback?' disabled':'';
+  const panel=
+    '<div class="wf-card"><div class="wf-eyebrow">'+t.r+'</div>'+
+      '<div class="wf-prompt">Name this country<small>Type the country’s name. Spelling is forgiving — common short names work too.</small></div>'+
+      '<div class="wf-recall"><input class="wf-input" id="typeInput" placeholder="Country name…" autocomplete="off" autocapitalize="off" spellcheck="false"'+disabled+'>'+
+        '<button class="wf-submit" id="typeSubmit"'+disabled+'>Check</button></div>'+
+      feedbackHtml(t)+'</div>'+
+    statsCard()+ nextBtnHtml()+
+    '<button class="wf-reset" id="resetBtn">Reset all progress</button>';
+  stageEl.innerHTML='<div class="wf-left">'+left+'</div><div class="wf-panel">'+panel+'</div>';
+  const inp=document.getElementById("typeInput");
+  const sub=document.getElementById("typeSubmit");
+  if(sub) sub.onclick=submitType;
+  if(inp){ inp.onkeydown=e=>{ if(e.key==="Enter"){ if(S.feedback) goNext(); else submitType(); } };
+    if(!S.feedback) setTimeout(()=>inp.focus(),0); }
+  wireNext(); wireReset();
+}
+function submitType(){
+  const inp=document.getElementById("typeInput");
+  if(!inp) return;
+  const val=inp.value;
+  if(!norm(val)) return;
+  const correct=matchesName(val, S.target);
+  record(S.target.c, correct);
+  S.session.total++; if(correct) S.session.correct++;
+  S.feedback={ picked:val, correct };
+  renderStage(); renderProgress(); renderChips();
+}
+
+function feedbackHtml(t){
+  if(!S.feedback) return '';
+  if(S.feedback.correct) return '<div class="wf-fb correct">Correct &mdash; '+t.n+'.</div>';
+  return '<div class="wf-fb wrong">Not quite. This is <b>'+t.n+'</b> ('+t.r+').</div>';
+}
+function nextBtnHtml(){
+  if(!S.feedback) return '';
+  return '<div class="wf-actions"><button class="wf-btn primary" id="nextBtn">Next flag →</button></div>';
+}
+function wireNext(){ const nb=document.getElementById("nextBtn"); if(nb) nb.onclick=goNext; }
+function goNext(){ newQuestion(); renderStage(); renderProgress(); renderChips(); }
+function wireReset(){
+  const rb=document.getElementById("resetBtn");
+  if(rb) rb.onclick=()=>{
+    if(!confirm("Reset all learning progress? This clears mastery for every flag.")) return;
+    stats={}; saveStats(); S.session={correct:0,total:0};
+    newQuestion(); renderAll();
+  };
+}
+
+function newQuestion(){
+  const p=pool();
+  if(!p.length){ S.target=null; return; }
+  S.target=pickTarget(p, S.target && S.target.c);
+  S.options = S.mode==="choice" ? makeOptions(S.target) : [];
+  S.feedback=null; S.revealed=false;
+}
+
+function renderAll(){
+  renderModes(); renderToolbar(); renderChips(); renderProgress(); renderStage();
+}
+
+newQuestion();
+renderAll();
+</script>
+</body>
+</html>
